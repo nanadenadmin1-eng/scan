@@ -57,43 +57,45 @@
 /* ลิงก์แดชบอร์ดจริง (Google Apps Script) — ข้อมูลทั้งหมดยังอยู่ใน Google Sheet และเปิดได้เฉพาะบัญชีเจ้าของ */
 const DASHBOARD = 'https://script.google.com/macros/s/AKfycbz7ZHr4Y7KHThqy5mpDc2871cRxaDL5iYiB8zaAHCerVoP1lPGWHHAC3rTr3rM84qW5QQ/exec';
 const $ = id => document.getElementById(id);
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 /* เบราว์เซอร์ตระกูล Chrome (Chrome, Edge, Android) เปิดแดชบอร์ดซ้อนในแอปได้
    Safari / iPhone / Firefox ไม่ยอมให้ล็อกอิน Google ในหน้าซ้อน จึงพาไปเปิดลิงก์แดชบอร์ดตรง ๆ แทน */
 const canEmbed = !!navigator.userAgentData && !/iPhone|iPad|iPod/.test(navigator.userAgent);
-if (!canEmbed) location.replace(DASHBOARD);
+if (canEmbed) start(); else location.replace(DASHBOARD);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-$('login').href = DASHBOARD;
-$('app').src = DASHBOARD;
+function start(){
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  $('login').href = DASHBOARD;
+  $('app').src = DASHBOARD;
 
-/* แดชบอร์ดส่งสัญญาณมาเมื่อโหลดเสร็จ (และส่งธีมสว่าง/มืดมาด้วย) */
-let ready = false;
-addEventListener('message', ev => {
-  const d = ev.data || {};
-  if (d.type !== 'scan-ready' && d.type !== 'scan-theme') return;
-  if (d.type === 'scan-ready'){ ready = true; $('splash').classList.add('hide'); $('help').hidden = true; }
-  document.documentElement.classList.toggle('dark', d.theme === 'dark');
-  document.querySelector('meta[name=theme-color]').content = d.theme === 'dark' ? '#0c0e13' : '#f5f6fa';
-});
-setTimeout(() => { if (!ready){ $('splashText').textContent = 'ยังเปิดไม่ขึ้น…'; $('help').hidden = false; } }, 12000);
-$('retry').onclick = () => location.reload();
+  /* แดชบอร์ด (หน้าใน Google) ส่งสัญญาณมาเมื่อโหลดเสร็จ และส่งธีมสว่าง/มืดมาด้วย — รับเฉพาะจาก Google */
+  let ready = false;
+  addEventListener('message', ev => {
+    if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(ev.origin)) return;
+    const d = ev.data || {};
+    if (d.type !== 'scan-ready' && d.type !== 'scan-theme') return;
+    if (d.type === 'scan-ready'){ ready = true; $('splash').classList.add('hide'); $('help').hidden = true; }
+    document.documentElement.classList.toggle('dark', d.theme === 'dark');
+    document.querySelector('meta[name=theme-color]').content = d.theme === 'dark' ? '#0c0e13' : '#f5f6fa';
+  });
+  setTimeout(() => { if (!ready){ $('splashText').textContent = 'ยังเปิดไม่ขึ้น…'; $('help').hidden = false; } }, 12000);
+  $('retry').onclick = () => location.reload();
 
-/* ติดตั้งกดครั้งเดียว */
-let prompt = null;
-addEventListener('beforeinstallprompt', e => {
-  e.preventDefault(); prompt = e;
-  if (!standalone && sessionStorage.getItem('install-x') !== '1') $('install').hidden = false;
-});
-$('installGo').onclick = async () => {
-  if (!prompt) return;
-  prompt.prompt();
-  await prompt.userChoice;
-  prompt = null; $('install').hidden = true;
-};
-$('installX').onclick = () => { $('install').hidden = true; sessionStorage.setItem('install-x', '1'); };
-addEventListener('appinstalled', () => { $('install').hidden = true; });
+  /* ติดตั้งกดครั้งเดียว: เบราว์เซอร์ส่ง beforeinstallprompt มาเฉพาะตอนที่ยังไม่ได้ติดตั้ง */
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); installEvt = e;
+    if (sessionStorage.getItem('install-x') !== '1') $('install').hidden = false;
+  });
+  $('installGo').onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice;
+    installEvt = null; $('install').hidden = true;
+  };
+  $('installX').onclick = () => { $('install').hidden = true; sessionStorage.setItem('install-x', '1'); };
+  addEventListener('appinstalled', () => { $('install').hidden = true; });
+}
 </script>
 </body>
 </html>
