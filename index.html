@@ -31,19 +31,35 @@
   .go{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;font-size:14.5px;padding:10px 16px;white-space:nowrap;box-shadow:0 8px 20px -8px var(--brand)}
   .sec{background:transparent;color:var(--ink2);font-size:13.5px;padding:10px 10px;white-space:nowrap}
   .x{background:transparent;color:var(--ink2);width:32px;height:32px;font-size:20px;line-height:1;flex:none}
+  @media (prefers-color-scheme: dark){:root:not(.light){--bg:#0c0e13;--surface:#161a22;--ink:#eef0f5;--ink2:#a3a9b6;--line:#252b36;--brand:#7b73ff;--brand2:#a78bfa}}
+  .land{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--brand) 18%,transparent),transparent),var(--bg)}
+  .land[hidden]{display:none}
+  .land .box{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:30px 26px 22px;text-align:center;box-shadow:0 30px 80px -30px rgba(20,20,60,.4)}
+  .land .logo{width:96px;height:96px;border-radius:26px;box-shadow:0 18px 40px -12px var(--brand)}
+  .land h1{font-size:22px;margin:16px 0 4px}.land p{color:var(--ink2);font-size:14.5px;margin:0 0 20px;line-height:1.55}
+  .land .big{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;font:inherit;font-size:17px;font-weight:700;color:#fff;border:0;border-radius:16px;padding:15px;cursor:pointer;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 14px 30px -12px var(--brand)}
+  .land .big:disabled{opacity:.55;cursor:default}
+  .land .steps{text-align:left;margin:16px 0 0;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--brand) 8%,transparent);font-size:14px;line-height:1.6}
+  .land .steps[hidden]{display:none}.land .steps ol{margin:6px 0 0;padding-left:20px}
+  .land .alt{display:inline-block;margin-top:16px;color:var(--ink2);font-size:13.5px}
 </style>
 </head>
 <body>
+<!-- หน้าติดตั้ง: แสดงเมื่อเปิดในแท็บเบราว์เซอร์ปกติ (ยังไม่ได้เปิดเป็นแอป) -->
+<div class="land" id="land" hidden>
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>ติดตั้งแอป ลืมสแกน & การลา</h1>
+    <p id="landMsg">กดปุ่มด้านล่าง แล้วกด "ติดตั้ง" ในกล่องที่เด้งขึ้นมา<br>จะได้ไอคอนไว้เปิดแดชบอร์ดได้ทันที</p>
+    <button class="big" id="landGo">ติดตั้งแอป</button>
+    <div class="steps" id="landSteps" hidden></div>
+    <a class="alt" id="landOpen" target="_blank" rel="noopener">ยังไม่ติดตั้ง เปิดแดชบอร์ดในเบราว์เซอร์แทน →</a>
+  </div>
+</div>
+
 <iframe id="app" title="แดชบอร์ด ลืมสแกนนิ้ว & การลา" allow="clipboard-write"></iframe>
 <div class="splash" id="splash"><div class="in"><img src="icons/icon-192.png" alt=""><span id="splashText">กำลังเปิดแดชบอร์ด…</span></div></div>
-
-<!-- ปุ่มติดตั้งกดครั้งเดียว (แสดงเมื่อเบราว์เซอร์พร้อมติดตั้ง) -->
-<div class="card" id="install" hidden>
-  <img src="icons/icon-192.png" alt="">
-  <div class="t"><b>ติดตั้งแอปบนเครื่องนี้</b><small>มีไอคอนบนหน้าจอ เปิดได้ทันทีเหมือนแอป</small></div>
-  <button class="go" id="installGo">ติดตั้ง</button>
-  <button class="x" id="installX" aria-label="ปิด">×</button>
-</div>
 
 <!-- ถ้าแดชบอร์ดไม่ขึ้น (ส่วนใหญ่เพราะยังไม่ได้ล็อกอิน Google ในเบราว์เซอร์นี้) -->
 <div class="card" id="help" hidden>
@@ -61,10 +77,15 @@ const $ = id => document.getElementById(id);
 /* เบราว์เซอร์ตระกูล Chrome (Chrome, Edge, Android) เปิดแดชบอร์ดซ้อนในแอปได้
    Safari / iPhone / Firefox ไม่ยอมให้ล็อกอิน Google ในหน้าซ้อน จึงพาไปเปิดลิงก์แดชบอร์ดตรง ๆ แทน */
 const canEmbed = !!navigator.userAgentData && !/iPhone|iPad|iPod/.test(navigator.userAgent);
-if (canEmbed) start(); else location.replace(DASHBOARD);
-
-function start(){
+const inApp = ['standalone', 'window-controls-overlay', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
+if (!canEmbed) location.replace(DASHBOARD);
+else {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if (inApp) startApp(); else startLanding();
+}
+
+/* เปิดเป็นแอปแล้ว: แสดงแดชบอร์ดเต็มหน้าต่าง */
+function startApp(){
   $('login').href = DASHBOARD;
   $('app').src = DASHBOARD;
 
@@ -80,21 +101,38 @@ function start(){
   });
   setTimeout(() => { if (!ready){ $('splashText').textContent = 'ยังเปิดไม่ขึ้น…'; $('help').hidden = false; } }, 12000);
   $('retry').onclick = () => location.reload();
+}
 
-  /* ติดตั้งกดครั้งเดียว: เบราว์เซอร์ส่ง beforeinstallprompt มาเฉพาะตอนที่ยังไม่ได้ติดตั้ง */
-  let installEvt = null;
-  addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); installEvt = e;
-    if (sessionStorage.getItem('install-x') !== '1') $('install').hidden = false;
-  });
-  $('installGo').onclick = async () => {
-    if (!installEvt) return;
-    installEvt.prompt();
-    await installEvt.userChoice;
-    installEvt = null; $('install').hidden = true;
+/* เปิดในแท็บเบราว์เซอร์: หน้าติดตั้ง (ไม่มีแดชบอร์ดซ้อน เพื่อให้เบราว์เซอร์นับการกดบนหน้านี้และยอมให้ติดตั้ง) */
+function startLanding(){
+  $('app').remove(); $('splash').remove();
+  $('land').hidden = false;
+  $('landOpen').href = DASHBOARD;
+
+  const brands = (navigator.userAgentData.brands || []).map(b => b.brand).join(' ');
+  const steps = navigator.userAgentData.mobile
+    ? ['แตะเมนู <b>⋮</b> มุมขวาบนของ Chrome', 'เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b>', 'แตะ <b>"ติดตั้ง"</b>']
+    : /Edge/.test(brands)
+      ? ['คลิกไอคอน <b>ติดตั้งแอป</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>…</b> → <b>แอป</b> → <b>ติดตั้งไซต์นี้เป็นแอป</b>', 'กด <b>"ติดตั้ง"</b>']
+      : ['คลิกไอคอน <b>จอคอมมีลูกศรลง</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>⋮</b> → <b>แคสต์ บันทึก และแชร์</b> → <b>ติดตั้ง…</b>', 'กด <b>"ติดตั้ง"</b>'];
+  const showSteps = () => {
+    $('landSteps').innerHTML = 'ถ้ากล่องติดตั้งไม่เด้งขึ้น ให้ติดตั้งจากเบราว์เซอร์แทน:<ol>' + steps.map(t => '<li>' + t + '</li>').join('') + '</ol>';
+    $('landSteps').hidden = false;
   };
-  $('installX').onclick = () => { $('install').hidden = true; sessionStorage.setItem('install-x', '1'); };
-  addEventListener('appinstalled', () => { $('install').hidden = true; });
+
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('landSteps').hidden = true; });
+  $('landGo').onclick = async () => {
+    if (!installEvt) return showSteps();
+    installEvt.prompt();
+    const { outcome } = await installEvt.userChoice;
+    installEvt = null;
+    if (outcome !== 'accepted') showSteps();
+  };
+  addEventListener('appinstalled', () => {
+    $('landMsg').innerHTML = 'ติดตั้งเสร็จแล้ว 🎉<br>ต่อไปเปิดจากไอคอน <b>ลืมสแกน</b> บนเครื่องได้เลย';
+    $('landGo').disabled = true; $('landGo').textContent = 'ติดตั้งแล้ว ✓'; $('landSteps').hidden = true;
+  });
 }
 </script>
 </body>
