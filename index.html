@@ -49,7 +49,7 @@
 <!-- ถ้าแดชบอร์ดไม่ขึ้น (ส่วนใหญ่เพราะยังไม่ได้ล็อกอิน Google ในเบราว์เซอร์นี้) -->
 <div class="card" id="help" hidden>
   <img src="icons/icon-192.png" alt="">
-  <div class="t"><b>แดชบอร์ดยังไม่ขึ้น?</b><small>ล็อกอินบัญชี Google ที่ใช้เปิดระบบก่อน แล้วกลับมาหน้านี้</small></div>
+  <div class="t"><b>แดชบอร์ดยังไม่ขึ้น?</b><small>กด ล็อกอิน เพื่อเปิดแดชบอร์ดในแท็บใหม่ แล้วเลือกบัญชี Google ที่ใช้เปิดระบบ จากนั้นกลับมากด ลองใหม่</small></div>
   <a class="go" id="login" target="_blank" rel="noopener">ล็อกอิน</a>
   <button class="sec" id="retry">ลองใหม่</button>
 </div>
@@ -68,6 +68,9 @@ if (canEmbed) start(); else location.replace(DASHBOARD);
 function start(){
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   $('login').href = DASHBOARD;
+  /* ซ่อนหน้าโหลดเมื่อหน้าแดชบอร์ดโหลดเสร็จ แม้ไม่ได้รับสัญญาณ scan-ready — ให้เห็นว่าข้างในขึ้นอะไร (เช่น หน้าล็อกอินของ Google) */
+  const hideSplash = () => $('splash').classList.add('hide');
+  $('app').addEventListener('load', () => setTimeout(hideSplash, 1500), { once:true });
   $('app').src = DASHBOARD;
 
   /* เบราว์เซอร์ส่ง beforeinstallprompt มาเมื่อพร้อมให้ติดตั้ง — เก็บไว้ใช้ตอนกดปุ่มติดตั้งในแดชบอร์ด */
@@ -85,7 +88,7 @@ function start(){
     const d = ev.data || {};
     if (d.type === 'scan-ready'){
       ready = true; dash = { win: ev.source, origin: ev.origin };
-      $('splash').classList.add('hide'); $('help').hidden = true;
+      hideSplash(); $('help').hidden = true;
       dash.win.postMessage({ type:'scan-host', canInstall: !inApp }, dash.origin);
     }
     if (d.type === 'scan-ready' || d.type === 'scan-theme'){
