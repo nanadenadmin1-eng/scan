@@ -5,121 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ลืมสแกน & การลา</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f5f6fa">
+<meta name="theme-color" content="#4f46e5">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <meta name="apple-mobile-web-app-title" content="ลืมสแกน">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#f5f6fa;--surface:#fff;--ink:#16181d;--ink2:#5b6170;--line:#e8eaf1;--brand:#4f46e5;--brand2:#7c3aed}
-  :root.dark{--bg:#0c0e13;--surface:#161a22;--ink:#eef0f5;--ink2:#a3a9b6;--line:#252b36;--brand:#7b73ff;--brand2:#a78bfa}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Anuphan',system-ui,sans-serif;overflow:hidden}
-  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-  .splash{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);transition:opacity .35s;z-index:2}
-  .splash.hide{opacity:0;pointer-events:none}
-  .splash .in{display:grid;justify-items:center;gap:14px;color:var(--ink2);font-size:14px}
-  .splash img{width:72px;height:72px;border-radius:20px;box-shadow:0 14px 34px -10px var(--brand);animation:pulse 1.6s ease-in-out infinite}
+  @media (prefers-color-scheme: dark){:root{--bg:#0c0e13;--surface:#161a22;--ink:#eef0f5;--ink2:#a3a9b6;--line:#252b36;--brand:#7b73ff;--brand2:#a78bfa}}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Anuphan',system-ui,sans-serif}
+  .wait{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:14px}
+  .wait img{display:block;margin:0 auto 14px;width:72px;height:72px;border-radius:20px;box-shadow:0 14px 34px -10px var(--brand);animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{50%{transform:scale(.94)}}
-  .card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 24px));z-index:3;
-    display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;
-    box-shadow:0 24px 60px -20px rgba(20,20,60,.45);animation:up .4s cubic-bezier(.2,.8,.2,1)}
-  .card[hidden]{display:none}
-  @keyframes up{from{opacity:0;transform:translate(-50%,20px)}}
-  .card img{width:44px;height:44px;border-radius:12px;flex:none}
-  .card .t{flex:1;min-width:0}.card b{display:block;font-size:15px}.card small{display:block;color:var(--ink2);font-size:12.5px;margin-top:1px}
-  .card button,.card a{font:inherit;cursor:pointer;border:0;border-radius:12px;text-decoration:none}
-  .go{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;font-size:14.5px;padding:10px 16px;white-space:nowrap;box-shadow:0 8px 20px -8px var(--brand)}
-  .sec{background:transparent;color:var(--ink2);font-size:13.5px;padding:10px 10px;white-space:nowrap}
-  .x{background:transparent;color:var(--ink2);width:32px;height:32px;font-size:20px;line-height:1;flex:none}
-  .card .steps{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--ink2);line-height:1.55}
-  .card.tall{align-items:flex-start}
+  .land{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--brand) 18%,transparent),transparent),var(--bg)}
+  [hidden]{display:none!important}
+  .box{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:30px 26px 22px;text-align:center;box-shadow:0 30px 80px -30px rgba(20,20,60,.4)}
+  .logo{width:96px;height:96px;border-radius:26px;box-shadow:0 18px 40px -12px var(--brand)}
+  h1{font-size:22px;margin:16px 0 4px}p{color:var(--ink2);font-size:14.5px;margin:0 0 20px;line-height:1.55}
+  .big{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;font:inherit;font-size:17px;font-weight:700;color:#fff;border:0;border-radius:16px;padding:15px;cursor:pointer;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 14px 30px -12px var(--brand)}
+  .big:disabled{opacity:.55;cursor:default}
+  .steps{text-align:left;margin:16px 0 0;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--brand) 8%,transparent);font-size:14px;line-height:1.6}
+  .steps ol{margin:6px 0 0;padding-left:20px}
+  .alt{display:inline-block;margin-top:16px;color:var(--ink2);font-size:13.5px}
 </style>
 </head>
 <body>
-<iframe id="app" title="แดชบอร์ด ลืมสแกนนิ้ว & การลา" allow="clipboard-write"></iframe>
-<div class="splash" id="splash"><div class="in"><img src="icons/icon-192.png" alt=""><span id="splashText">กำลังเปิดแดชบอร์ด…</span></div></div>
+<!-- เปิดเป็นแอป: ระหว่างพาไปหน้าแดชบอร์ด -->
+<div class="wait" id="wait" hidden><div><img src="icons/icon-192.png" alt="">กำลังเปิดแดชบอร์ด…</div></div>
 
-<!-- ถ้าเบราว์เซอร์ยังไม่พร้อมเปิดกล่องติดตั้ง: บอกวิธีติดตั้งจากแถบที่อยู่เว็บแทน -->
-<div class="card tall" id="steps" hidden>
-  <img src="icons/icon-192.png" alt="">
-  <div class="t"><b>ติดตั้งจากเบราว์เซอร์</b><ol class="steps" id="stepList"></ol></div>
-  <button class="x" id="stepsX" aria-label="ปิด">×</button>
-</div>
-
-<!-- ถ้าแดชบอร์ดไม่ขึ้น (ส่วนใหญ่เพราะยังไม่ได้ล็อกอิน Google ในเบราว์เซอร์นี้) -->
-<div class="card" id="help" hidden>
-  <img src="icons/icon-192.png" alt="">
-  <div class="t"><b>แดชบอร์ดยังไม่ขึ้น?</b><small>กด ล็อกอิน เพื่อเปิดแดชบอร์ดในแท็บใหม่ แล้วเลือกบัญชี Google ที่ใช้เปิดระบบ จากนั้นกลับมากด ลองใหม่</small></div>
-  <a class="go" id="login" target="_blank" rel="noopener">ล็อกอิน</a>
-  <button class="sec" id="retry">ลองใหม่</button>
+<!-- เปิดในแท็บเบราว์เซอร์: หน้าติดตั้งปุ่มเดียว -->
+<div class="land" id="land" hidden>
+  <div class="box">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>ติดตั้งแอป ลืมสแกน & การลา</h1>
+    <p id="msg">กดปุ่มด้านล่าง แล้วกด "ติดตั้ง" ในกล่องที่เด้งขึ้นมา<br>จะได้ไอคอนไว้เปิดแดชบอร์ดได้ทันที</p>
+    <button class="big" id="go">ติดตั้งแอป</button>
+    <div class="steps" id="steps" hidden></div>
+    <a class="alt" id="open">เปิดแดชบอร์ดเลย →</a>
+  </div>
 </div>
 
 <script>
-/* ลิงก์แดชบอร์ดจริง (Google Apps Script) — ข้อมูลทั้งหมดยังอยู่ใน Google Sheet และเปิดได้เฉพาะบัญชีเจ้าของ */
+/* ลิงก์แดชบอร์ดจริง (Google Apps Script) — ข้อมูลทั้งหมดอยู่ใน Google Sheet และเปิดได้เฉพาะบัญชีเจ้าของ
+   ตัวแอปพาไปเปิดลิงก์นี้เต็มหน้าต่าง (ไม่ซ้อนในกรอบ) เพื่อให้ Google ใช้บัญชีที่ล็อกอินไว้ได้ตามปกติ */
 const DASHBOARD = 'https://script.google.com/macros/s/AKfycbz7ZHr4Y7KHThqy5mpDc2871cRxaDL5iYiB8zaAHCerVoP1lPGWHHAC3rTr3rM84qW5QQ/exec';
 const $ = id => document.getElementById(id);
-
-/* เบราว์เซอร์ตระกูล Chrome (Chrome, Edge, Android) เปิดแดชบอร์ดซ้อนในแอปได้
-   Safari / iPhone / Firefox ไม่ยอมให้ล็อกอิน Google ในหน้าซ้อน จึงพาไปเปิดลิงก์แดชบอร์ดตรง ๆ แทน */
-const canEmbed = !!navigator.userAgentData && !/iPhone|iPad|iPod/.test(navigator.userAgent);
 const inApp = ['standalone', 'window-controls-overlay', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
-if (canEmbed) start(); else location.replace(DASHBOARD);
+/* Chrome / Edge / Android ติดตั้งกดครั้งเดียวได้ — iPhone / Safari / Firefox ทำไม่ได้ จึงพาไปแดชบอร์ด (ในนั้นมีวิธีติดตั้งของเครื่องนั้น) */
+const canInstall = !!navigator.userAgentData && !/iPhone|iPad|iPod/.test(navigator.userAgent);
 
-function start(){
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  $('login').href = DASHBOARD;
-  /* ซ่อนหน้าโหลดเมื่อหน้าแดชบอร์ดโหลดเสร็จ แม้ไม่ได้รับสัญญาณ scan-ready — ให้เห็นว่าข้างในขึ้นอะไร (เช่น หน้าล็อกอินของ Google) */
-  const hideSplash = () => $('splash').classList.add('hide');
-  $('app').addEventListener('load', () => setTimeout(hideSplash, 1500), { once:true });
-  $('app').src = DASHBOARD;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (inApp){ $('wait').hidden = false; location.replace(DASHBOARD + '?app=1'); }
+else if (!canInstall) location.replace(DASHBOARD);
+else landing();
 
-  /* เบราว์เซอร์ส่ง beforeinstallprompt มาเมื่อพร้อมให้ติดตั้ง — เก็บไว้ใช้ตอนกดปุ่มติดตั้งในแดชบอร์ด */
-  let installEvt = null, dash = null;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
-  addEventListener('appinstalled', () => {
-    $('steps').hidden = true;
-    if (dash) dash.win.postMessage({ type:'scan-host', canInstall:false, installed:true }, dash.origin);
-  });
+function landing(){
+  $('land').hidden = false;
+  $('open').href = DASHBOARD;
 
-  /* คุยกับแดชบอร์ด (หน้าใน Google) — รับเฉพาะจาก Google */
-  let ready = false;
-  addEventListener('message', ev => {
-    if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(ev.origin)) return;
-    const d = ev.data || {};
-    if (d.type === 'scan-ready'){
-      ready = true; dash = { win: ev.source, origin: ev.origin };
-      hideSplash(); $('help').hidden = true;
-      dash.win.postMessage({ type:'scan-host', canInstall: !inApp }, dash.origin);
-    }
-    if (d.type === 'scan-ready' || d.type === 'scan-theme'){
-      document.documentElement.classList.toggle('dark', d.theme === 'dark');
-      document.querySelector('meta[name=theme-color]').content = d.theme === 'dark' ? '#0c0e13' : '#f5f6fa';
-    }
-    if (d.type === 'scan-install') install();
-  });
-  setTimeout(() => { if (!ready){ $('splashText').textContent = 'ยังเปิดไม่ขึ้น…'; $('help').hidden = false; } }, 12000);
-  $('retry').onclick = () => location.reload();
-  $('stepsX').onclick = () => { $('steps').hidden = true; };
-
-  async function install(){
-    if (installEvt){
-      installEvt.prompt();
-      const { outcome } = await installEvt.userChoice;
-      installEvt = null;
-      if (outcome === 'accepted') return;
-    }
-    showSteps();
-  }
-  function showSteps(){
-    const ua = navigator.userAgentData, brands = (ua.brands || []).map(b => b.brand).join(' ');
-    const list = ua.mobile
-      ? ['แตะเมนู <b>⋮</b> มุมขวาบน', 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'แตะ <b>ติดตั้ง</b>']
-      : /Edge/.test(brands)
-        ? ['คลิกไอคอน <b>ติดตั้งแอป</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>…</b> → <b>แอป</b> → <b>ติดตั้งไซต์นี้เป็นแอป</b>', 'กด <b>ติดตั้ง</b>']
-        : ['คลิกไอคอน <b>จอคอมมีลูกศรลง</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>⋮</b> → <b>แคสต์ บันทึก และแชร์</b> → <b>ติดตั้ง…</b>', 'กด <b>ติดตั้ง</b>'];
-    $('stepList').innerHTML = list.map(t => '<li>' + t + '</li>').join('');
+  const ua = navigator.userAgentData, brands = (ua.brands || []).map(b => b.brand).join(' ');
+  const list = ua.mobile
+    ? ['แตะเมนู <b>⋮</b> มุมขวาบน', 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'แตะ <b>ติดตั้ง</b>']
+    : /Edge/.test(brands)
+      ? ['คลิกไอคอน <b>ติดตั้งแอป</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>…</b> → <b>แอป</b> → <b>ติดตั้งไซต์นี้เป็นแอป</b>', 'กด <b>ติดตั้ง</b>']
+      : ['คลิกไอคอน <b>จอคอมมีลูกศรลง</b> ท้ายช่องที่อยู่เว็บด้านบน', 'หรือเมนู <b>⋮</b> → <b>แคสต์ บันทึก และแชร์</b> → <b>ติดตั้ง…</b>', 'กด <b>ติดตั้ง</b>'];
+  const showSteps = () => {
+    $('steps').innerHTML = 'ถ้ากล่องติดตั้งไม่เด้งขึ้น ให้ติดตั้งจากเบราว์เซอร์แทน:<ol>' + list.map(t => '<li>' + t + '</li>').join('') + '</ol>';
     $('steps').hidden = false;
-  }
+  };
+
+  /* เบราว์เซอร์ส่ง beforeinstallprompt มาเมื่อพร้อมให้ติดตั้ง */
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('steps').hidden = true; });
+  $('go').onclick = async () => {
+    if (!installEvt) return showSteps();
+    installEvt.prompt();
+    const { outcome } = await installEvt.userChoice;
+    installEvt = null;
+    if (outcome !== 'accepted') showSteps();
+  };
+  addEventListener('appinstalled', () => {
+    $('msg').innerHTML = 'ติดตั้งเสร็จแล้ว 🎉<br>ต่อไปเปิดจากไอคอน <b>ลืมสแกน</b> บนเครื่องได้เลย';
+    $('go').disabled = true; $('go').textContent = 'ติดตั้งแล้ว ✓'; $('steps').hidden = true;
+  });
 }
 </script>
 </body>

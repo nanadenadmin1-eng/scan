@@ -1,6 +1,6 @@
 /* Service worker ขั้นต่ำสำหรับให้เบราว์เซอร์ยอมติดตั้งเป็นแอป
    เก็บเฉพาะหน้าแอปและไอคอนไว้ในเครื่อง (ข้อมูลพนักงานไม่ถูกเก็บ — แดชบอร์ดโหลดสดจาก Google ทุกครั้ง) */
-const CACHE = 'scan-app-v5';
+const CACHE = 'scan-app-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/favicon-64.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
