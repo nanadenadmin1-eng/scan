@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ลืมสแกน & การลา</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5f6fa">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="ลืมสแกน">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f5f6fa;--surface:#fff;--ink:#16181d;--ink2:#5b6170;--line:#e8eaf1;--brand:#4f46e5;--brand2:#7c3aed}
+  :root.dark{--bg:#0c0e13;--surface:#161a22;--ink:#eef0f5;--ink2:#a3a9b6;--line:#252b36;--brand:#7b73ff;--brand2:#a78bfa}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Anuphan',system-ui,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);transition:opacity .35s;z-index:2}
+  .splash.hide{opacity:0;pointer-events:none}
+  .splash .in{display:grid;justify-items:center;gap:14px;color:var(--ink2);font-size:14px}
+  .splash img{width:72px;height:72px;border-radius:20px;box-shadow:0 14px 34px -10px var(--brand);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(.94)}}
+  .card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 24px));z-index:3;
+    display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 24px 60px -20px rgba(20,20,60,.45);animation:up .4s cubic-bezier(.2,.8,.2,1)}
+  .card[hidden]{display:none}
+  @keyframes up{from{opacity:0;transform:translate(-50%,20px)}}
+  .card img{width:44px;height:44px;border-radius:12px;flex:none}
+  .card .t{flex:1;min-width:0}.card b{display:block;font-size:15px}.card small{display:block;color:var(--ink2);font-size:12.5px;margin-top:1px}
+  .card button,.card a{font:inherit;cursor:pointer;border:0;border-radius:12px;text-decoration:none}
+  .go{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;font-size:14.5px;padding:10px 16px;white-space:nowrap;box-shadow:0 8px 20px -8px var(--brand)}
+  .sec{background:transparent;color:var(--ink2);font-size:13.5px;padding:10px 10px;white-space:nowrap}
+  .x{background:transparent;color:var(--ink2);width:32px;height:32px;font-size:20px;line-height:1;flex:none}
+</style>
+</head>
+<body>
+<iframe id="app" title="แดชบอร์ด ลืมสแกนนิ้ว & การลา" allow="clipboard-write"></iframe>
+<div class="splash" id="splash"><div class="in"><img src="icons/icon-192.png" alt=""><span id="splashText">กำลังเปิดแดชบอร์ด…</span></div></div>
+
+<!-- ปุ่มติดตั้งกดครั้งเดียว (แสดงเมื่อเบราว์เซอร์พร้อมติดตั้ง) -->
+<div class="card" id="install" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <div class="t"><b>ติดตั้งแอปบนเครื่องนี้</b><small>มีไอคอนบนหน้าจอ เปิดได้ทันทีเหมือนแอป</small></div>
+  <button class="go" id="installGo">ติดตั้ง</button>
+  <button class="x" id="installX" aria-label="ปิด">×</button>
+</div>
+
+<!-- ถ้าแดชบอร์ดไม่ขึ้น (ส่วนใหญ่เพราะยังไม่ได้ล็อกอิน Google ในเบราว์เซอร์นี้) -->
+<div class="card" id="help" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <div class="t"><b>แดชบอร์ดยังไม่ขึ้น?</b><small>ล็อกอินบัญชี Google ที่ใช้เปิดระบบก่อน แล้วกลับมาหน้านี้</small></div>
+  <a class="go" id="login" target="_blank" rel="noopener">ล็อกอิน</a>
+  <button class="sec" id="retry">ลองใหม่</button>
+</div>
+
+<script>
+/* ลิงก์แดชบอร์ดจริง (Google Apps Script) — ข้อมูลทั้งหมดยังอยู่ใน Google Sheet และเปิดได้เฉพาะบัญชีเจ้าของ */
+const DASHBOARD = 'https://script.google.com/macros/s/AKfycbz7ZHr4Y7KHThqy5mpDc2871cRxaDL5iYiB8zaAHCerVoP1lPGWHHAC3rTr3rM84qW5QQ/exec';
+const $ = id => document.getElementById(id);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+/* เบราว์เซอร์ตระกูล Chrome (Chrome, Edge, Android) เปิดแดชบอร์ดซ้อนในแอปได้
+   Safari / iPhone / Firefox ไม่ยอมให้ล็อกอิน Google ในหน้าซ้อน จึงพาไปเปิดลิงก์แดชบอร์ดตรง ๆ แทน */
+const canEmbed = !!navigator.userAgentData && !/iPhone|iPad|iPod/.test(navigator.userAgent);
+if (!canEmbed) location.replace(DASHBOARD);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+$('login').href = DASHBOARD;
+$('app').src = DASHBOARD;
+
+/* แดชบอร์ดส่งสัญญาณมาเมื่อโหลดเสร็จ (และส่งธีมสว่าง/มืดมาด้วย) */
+let ready = false;
+addEventListener('message', ev => {
+  const d = ev.data || {};
+  if (d.type !== 'scan-ready' && d.type !== 'scan-theme') return;
+  if (d.type === 'scan-ready'){ ready = true; $('splash').classList.add('hide'); $('help').hidden = true; }
+  document.documentElement.classList.toggle('dark', d.theme === 'dark');
+  document.querySelector('meta[name=theme-color]').content = d.theme === 'dark' ? '#0c0e13' : '#f5f6fa';
+});
+setTimeout(() => { if (!ready){ $('splashText').textContent = 'ยังเปิดไม่ขึ้น…'; $('help').hidden = false; } }, 12000);
+$('retry').onclick = () => location.reload();
+
+/* ติดตั้งกดครั้งเดียว */
+let prompt = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); prompt = e;
+  if (!standalone && sessionStorage.getItem('install-x') !== '1') $('install').hidden = false;
+});
+$('installGo').onclick = async () => {
+  if (!prompt) return;
+  prompt.prompt();
+  await prompt.userChoice;
+  prompt = null; $('install').hidden = true;
+};
+$('installX').onclick = () => { $('install').hidden = true; sessionStorage.setItem('install-x', '1'); };
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+</script>
+</body>
+</html>
